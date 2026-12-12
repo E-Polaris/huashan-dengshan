@@ -27,6 +27,13 @@
   都是可辨识的插画剪影,不是贴图堆砌。
 - 山顶铁索可以挂锁:玩家写下的话会留在铁索上(存在浏览器 localStorage 里)。
 
+## 素材出处
+
+- **背景音乐**:《Moonlit Whispers(月光低语)》—— 作曲 **kaazoom**,来自 **Pixabay Music**
+  <https://pixabay.com/music/china-moonlit-whispers-chinese-music-traditional-instruments-353045/>
+  授权:Pixabay Content License(可免费使用、无需署名,此处仍注明作者与出处)。
+- **插画与贴图**:四季背景、角色三视图、平台与道具图,均为 AI 生成后手工调整。
+
 ## 技术栈
 
 - 纯前端:一个 `index.html` + 原生 Canvas 2D,没有框架、没有构建步骤,双击就能玩。
