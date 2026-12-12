@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>字体落地检查 v2</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc/index.css">
+<style>body{margin:0;padding:14px 18px;background:#f7f3e8;font:13px/1.6 Consolas,"Microsoft YaHei",monospace;color:#20180e}
+.ok{color:#1f6b3a;font-weight:bold}.bad{color:#b3261e;font-weight:bold}
+.big{font-size:64px}
+</style></head><body>
+<div id="out">测中…</div>
+<script>
+const CV = document.createElement('canvas'); CV.width = 72; CV.height = 72;
+const cx = CV.getContext('2d', {willReadFrequently:true});
+function pix(fam, ch){
+  cx.clearRect(0,0,72,72);
+  cx.font = '64px ' + fam;
+  cx.fillStyle = '#000'; cx.textAlign = 'left'; cx.textBaseline = 'middle';
+  cx.fillText(ch, 2, 38);
+  return cx.getImageData(0,0,72,72).data;
+}
+function same(a, b){ for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }
+
+const FAMS = [
+  ['霞鹜文楷', '"LXGW WenKai"'],
+  ['华文行楷', '"STXingkai"'],
+  ['华文新魏', '"STXinwei"'],
+  ['华文隶书', '"STLiti"'],
+  ['思源宋体', '"Noto Serif SC"'],
+  ['楷体',     'KaiTi']
+];
+const TEST = '崚嶒竦西岳尊诸峰罗';
+const REFS = [['微软雅黑','"Microsoft YaHei"'], ['等线','DengXian'], ['宋体','SimSun'], ['黑体','SimHei'],
+              ['楷体','KaiTi'], ['仿宋','FangSong'], ['Arial','Arial'], ['Times','"Times New Roman"'],
+              ['sans','sans-serif'], ['serif','serif'], ['mono','monospace']];
+
+(async () => {
+  await document.fonts.ready;
+  for (const [n, f] of FAMS) { try { await document.fonts.load('64px ' + f, TEST); } catch(e){} }
+  await new Promise(r => setTimeout(r, 1500));
+
+  let html = '<h3>每个字在不同字体下是不是同一个画面(和别的字体一模一样 = 其实是回退字体)</h3>';
+  for (const [nm, fam] of FAMS){
+    const rows = [];
+    for (const ch of TEST){
+      const mine = pix(fam, ch);
+      const dup = REFS.filter(([rn, rf]) => same(mine, pix(rf, ch))).map(([rn]) => rn);
+      if (dup.length) rows.push(ch + '→' + dup.join('/'));
+    }
+    html += '<div style="margin:6px 0">'
+      + '<b>' + nm + '</b> ' + (rows.length ? '<span class="bad">可疑: ' + rows.join(' ') + '</span>'
+                                             : '<span class="ok">每个字都和默认字体不一样 → 真的用上了</span>')
+      + '<div class="big" style="font-family:' + fam + '">' + TEST + '</div></div>';
+  }
+  html += '<div style="margin-top:10px">屏幕实际尺寸 ' + screen.width + '×' + screen.height
+       + ';霞鹜文楷 fonts.check=' + document.fonts.check('64px "LXGW WenKai"', '崚') + '</div>';
+  document.getElementById('out').innerHTML = html;
+  document.title = '字体落地检查 v2 完成';
+})();
+</script></body></html>

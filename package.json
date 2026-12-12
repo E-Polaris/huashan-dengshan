@@ -1,0 +1,9 @@
+{
+  "name": "huashan-dengshan",
+  "private": true,
+  "version": "1.0.0",
+  "description": "一山四季 · 华山 —— 2D 平台跳跃小游戏(AI华山参赛作品)",
+  "dependencies": {
+    "@netlify/blobs": "^8.2.0"
+  }
+}

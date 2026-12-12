@@ -1,0 +1,1355 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- 书法字:华文行楷(Windows 自带)/ 霞鹜文楷 LXGW WenKai / 智芒星行书,均为 SIL Open Font License 1.1 或免费商用 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<title>一山四季 · 华山</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#05070f;
+    font-family:"Microsoft YaHei","PingFang SC",sans-serif;-webkit-user-select:none;user-select:none}
+  canvas{display:block}
+  .ui{position:fixed;pointer-events:none;color:#eaf3ff;text-shadow:0 2px 12px rgba(0,0,0,.9)}
+  #hud{left:26px;top:20px;color:#15314a;text-shadow:0 1px 1px rgba(255,255,255,.7)}
+  #alt{font-size:38px;font-weight:700;line-height:1}
+  #alt small{font-size:15px;font-weight:400;margin-left:5px;color:#3c5a76}
+  #place{margin-top:9px;font-size:14px;color:#2b4a68;letter-spacing:3px}
+  #hearts{margin-top:11px;font-size:17px;letter-spacing:4px;color:#ff7f8f}
+  #bar{position:fixed;right:24px;top:50%;transform:translateY(-50%);width:5px;height:44vh;
+    border-radius:3px;background:rgba(255,255,255,.13);pointer-events:none}
+  #barFill{position:absolute;left:0;bottom:0;width:100%;height:0;border-radius:3px;
+    background:linear-gradient(0deg,#ffd98a,#8fd8ff);transition:height .12s linear}
+  #bar .mk{position:absolute;left:-4px;width:13px;height:1px;background:rgba(255,255,255,.5)}
+  #hint{left:0;right:0;bottom:15px;text-align:center;font-size:13px;color:#31536f;letter-spacing:1px}
+  #toast{left:26px;bottom:58px;opacity:0;transition:opacity .5s;font-size:15px;color:#8a4a12;letter-spacing:2px}
+  #toast b{display:block;font-size:20px;letter-spacing:4px;margin-bottom:5px;color:#b4550f}
+  /* ---------- 卡片:一张摊开的卷轴 ---------- */
+  #card{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(38,26,12,.42)}
+  #card .box{position:relative;max-width:640px;margin:36px 40px;padding:40px 52px 34px;border-radius:4px;
+    background:
+      radial-gradient(140% 110% at 50% -10%, #fbf1dc 0%, #f0e2c4 42%, #e4d0a8 78%, #d8c095 100%);
+    border:1px solid #bda277;
+    box-shadow:0 26px 70px rgba(46,30,12,.5), inset 0 0 60px rgba(150,112,52,.20),
+               inset 0 0 0 1px rgba(255,248,232,.55);
+    color:#3d2c17}
+  /* 卷轴两头的木轴 */
+  #card .box::before, #card .box::after{content:'';position:absolute;top:-16px;bottom:-16px;width:17px;
+    border-radius:9px;box-shadow:0 8px 20px rgba(46,30,12,.45);
+    background:linear-gradient(90deg,#7d5b2f,#b98f57 38%,#d8b47e 52%,#8e6938 88%,#6d4d26)}
+  #card .box::before{left:-24px}
+  #card .box::after{right:-24px}
+  #card h2{margin:0 0 10px;font-size:34px;letter-spacing:6px;color:#7a3f16;
+    font-weight:700;text-shadow:0 1px 0 rgba(255,250,238,.6)}
+  #card .sub{margin:0 0 22px;padding-bottom:16px;font-size:13px;color:#9a7237;letter-spacing:5px;
+    border-bottom:1px solid rgba(150,112,52,.34)}
+  #card p{margin:0 0 22px;font-size:19px;line-height:2.0;color:#43301a}
+  #card .note{margin:0 0 26px;padding-left:15px;border-left:2px solid rgba(150,112,52,.42);
+    font-size:15px;line-height:1.95;color:#6d5533;letter-spacing:.4px}
+  #card .note div{margin:0 0 14px}
+  #card .note div:last-child{margin-bottom:0}
+  #card .note b{color:#8c5320;font-weight:600;letter-spacing:1px}
+  #card .tip{font-size:13px;color:#a3833f;letter-spacing:3px}
+
+  /* ---- 登顶结局:黑幕上一行行浮出来 ---- */
+  #end{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;
+    background:radial-gradient(120% 100% at 50% 42%,rgba(26,20,12,.52),rgba(8,6,4,.90));
+    color:#f7eeda;opacity:0;transition:opacity 1.6s ease}
+  #end.on{display:flex;opacity:1}
+  #end div{opacity:0;transform:translateY(12px);
+    transition:opacity 1.8s ease, transform 1.8s ease}
+  #end div.show{opacity:1;transform:none}
+  #end .big{font-size:42px;letter-spacing:12px;color:#ffe7b4;margin-bottom:38px;
+    text-shadow:0 2px 26px rgba(255,200,110,.38)}
+  #end .ln{font-size:20px;line-height:2.1;letter-spacing:4px;margin-bottom:16px}
+  #end .fin{margin-top:42px;font-size:15px;letter-spacing:3px;color:#c8b189}
+
+  /* ---- 山顶挂锁 ---- */
+  #peakHint{position:fixed;left:0;right:0;bottom:52px;z-index:45;display:none;
+    width:max-content;margin:0 auto;padding:7px 20px;border-radius:999px;
+    background:rgba(255,248,232,.86);color:#4a3418;font-size:14px;letter-spacing:3px;
+    box-shadow:0 8px 22px rgba(60,40,12,.20)}
+  #peakHint.show{display:block}
+  #wish{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+    background:rgba(12,9,6,.55)}
+  #wish.on{display:flex}
+  #wish .box{width:min(460px,82vw);padding:26px 30px 22px;text-align:center;border-radius:10px;
+    border:1px solid #bda277;background:linear-gradient(180deg,#fbf1dc,#efdfbd);
+    box-shadow:0 22px 54px rgba(30,18,6,.52)}
+  #wish .t{font-size:20px;letter-spacing:6px;color:#7a3f16;margin-bottom:6px}
+  #wish .s{font-size:13px;color:#8a6a3c;letter-spacing:1px;margin-bottom:16px}
+  #wish input{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:6px;
+    border:1px solid #c9a86b;background:#fffdf5;color:#3d2c17;
+    font:19px/1.6 "Microsoft YaHei",sans-serif;text-align:center;letter-spacing:4px}
+  #wish input:focus{outline:none;box-shadow:0 0 0 2px #d8a94b}
+  #wish .k{margin-top:14px;font-size:12px;color:#a3833f;letter-spacing:2px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" class="ui">
+  <div id="alt"><span id="altNum">0</span><small>米</small></div>
+  <div id="place">玉泉院</div>
+  <div id="hearts">❤❤❤</div>
+</div>
+<div id="bar"><div id="barFill"></div></div>
+<div id="hint" class="ui">← → 移动 ・ 空格 跳(按住更高) ・ R 重来 ・ M 音乐</div>
+<div id="toast" class="ui"></div>
+<audio id="bgm" src="assets/kaazoom-moonlit-whispers-chinese-music-traditional-instruments-353045.mp3" loop preload="auto"></audio>
+<div id="credit" style="position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:6;pointer-events:none;font:12px/1.5 'Microsoft YaHei',sans-serif;color:rgba(255,250,240,.8);text-shadow:0 1px 2px rgba(30,20,10,.8)">BGM《Moonlit Whispers 月光低语》 · 作曲 kaazoom · 来源 Pixabay Music</div>
+<div id="card"><div class="box">
+  <h2 id="cName"></h2><div class="sub" id="cSub"></div>
+  <p id="cStory"></p><div class="note" id="cNote"></div><div class="tip" id="cTip">按 空格 继续</div>
+</div></div>
+<div id="end"></div>
+<div id="peakHint">按 E 在铁索上挂一把锁</div>
+<div id="wish"><div class="box">
+  <div class="t">挂一把锁</div>
+  <div class="s">写完按回车,锁就挂在山顶那根铁索上</div>
+  <input id="wishIn" maxlength="10" placeholder="比如:所愿皆成" autocomplete="off">
+  <div class="k">回车 挂上 ・ Esc 不挂了</div>
+</div></div>
+<script>
+(() => {
+'use strict';
+const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize(){
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cvs.width = (W*DPR)|0; cvs.height = (H*DPR)|0;
+  cvs.style.width = W+'px'; cvs.style.height = H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  buildSky();
+}
+addEventListener('resize', resize);
+
+const GRAV = 2200, MAXFALL = 1450, ACC = 3000, MAXVX = 340, FRIC = 3200;
+const JUMPV = 860, CUT = 2000, COYOTE = 0.10, BUFFER = 0.12;
+const SUMMIT = 9000, TOP_M = 2154;
+
+const PEAKS = [
+  {h:0,    name:'玉泉院',      sub:'「春生」',     story:'玉泉启步，春山如笑。落英缤纷，陟彼崔嵬。',
+   note:'<b>玉泉院</b> · 山脚下的道观,徒步登华山多从这里起步。院里那股泉水据说与山上的玉井相通,所以叫玉泉院。'},
+  {h:1300, name:'千尺幢',      sub:'第一险关',     story:'千尺直上，翠蔓披拂。拾级凌险，莫惧前路',
+   note:'<b>千尺幢</b> · 华山三大险之一,三百七十多级台阶盘在山缝里,最窄处只放得下半只脚,两边垂着铁索。'},
+  {h:2800, name:'北峰·云台',   sub:'云在脚下',     story:'云台驻足，夏木繁阴。骤雨初霁，雾涌云蒸。',
+   note:'<b>云台峰</b> · 海拔 1614 米,在这儿能一次看齐东、西、南三峰。峰顶立着一块金庸题字的「华山论剑」石碑。'},
+  {h:4400, name:'苍龙岭',      sub:'一线龙脊',     story:'苍龙盘脊，秋风初袭。千仞绝壁，孤影独行。',
+   note:'<b>苍龙岭</b> · 一道黑色山脊,宽不到一米,两边是直落千丈的崖。传说韩愈走到这里以为下不去了,写下遗书投下山,人称「韩愈投书处」。'},
+  {h:6000, name:'南峰·落雁',   sub:'五岳最高',     story:'落雁南飞，秋色染霜。万山红遍，层林尽染。',
+   note:'<b>落雁峰</b> · 海拔 <b>2154.9 米</b>,华山的最高点,也是五岳里最高的一处。传说大雁南飞飞不过去,只能落在这峰顶歇脚。'},
+  {h:7600, name:'西峰·莲花',   sub:'日落在西边',   story:'莲花擎天，寒露凝霜。风穿幽壑，初雪覆苍。',
+   note:'<b>莲花峰</b> · 峰顶一块巨石裂成几瓣,远看像一朵莲花。传说是沉香劈山救母留下的斧劈石。'},
+  {h:9000, name:'华山绝顶',    sub:'「冬藏」',     story:'极顶凌霄，冬雪皑皑。俯瞰群山，天地一白。',
+   note:'<b>华山</b> · 古称西岳,又叫太华山,在陕西渭南华阴。五岳之中以险出名,有「自古华山一条路」的说法。山顶铁索上挂满了铜锁 —— 爬上来的,都要锁一把。'}
+];
+
+const SPOTS = [
+  {h:420,  name:'回心石',   note:'至此尚可回首，再往皆是险途。'},
+  {h:900,  name:'老君犁沟', note:'老君挥犁开险道，仙踪留痕落深沟。'},
+  {h:1750, name:'擦耳崖',   note:'贴壁侧身行，石棱擦耳过。'},
+  {h:2300, name:'天梯',     note:'仰面垂千尺，手足并攀登。'},
+  {h:3400, name:'长空栈道', note:'悬木嵌绝壁，足下履深渊。'},
+  {h:5200, name:'鹞子翻身', note:'绝境须翻身，度此方为华。'},
+  {h:7000, name:'斧劈石',   note:'沉香挥神斧，裂石救慈亲。'}
+];
+
+const clamp = (v,a,b) => v < a ? a : v > b ? b : v;
+
+const lerp = (a,b,t) => a + (b-a)*t;
+
+/* ---------- sky ---------- */
+const SKY = [
+  {k:0.00, c:['#a9d0e9','#cbe4f3','#e8f4fc']},
+  {k:0.30, c:['#7cb8e0','#a9d3ee','#dff0fb']},
+  {k:0.58, c:['#4f9ed4','#8cc4e8','#dcefff']},
+  {k:0.82, c:['#7fb4d8','#c9d9e2','#f3dfbb']},
+  {k:1.00, c:['#6fa6cc','#e3c69a','#ffd79a']}
+];
+const RIDGE_COL = ['rgba(160,190,214,0.8)','rgba(110,146,178,0.86)','rgba(70,102,132,0.92)'];
+const hex = s => [parseInt(s.slice(1,3),16), parseInt(s.slice(3,5),16), parseInt(s.slice(5,7),16)];
+const mix = (a,b,t) => [Math.round(lerp(a[0],b[0],t)), Math.round(lerp(a[1],b[1],t)), Math.round(lerp(a[2],b[2],t))];
+const rgb = c => 'rgb('+c[0]+','+c[1]+','+c[2]+')';
+function skyColors(k){
+  let i = 0;
+  while (i < SKY.length-2 && k > SKY[i+1].k) i++;
+  const a = SKY[i], b = SKY[i+1];
+  const t = clamp((k - a.k) / (b.k - a.k), 0, 1);
+  return [
+    mix(hex(a.c[0]),hex(b.c[0]),t),
+    mix(hex(a.c[1]),hex(b.c[1]),t),
+    mix(hex(a.c[2]),hex(b.c[2]),t)
+  ];
+}
+
+/* 四张季节背景,按高度交叉淡入 */
+const BG_SRC = ['assets/bg-spring.jpg', 'assets/bg-summer.jpg', 'assets/bg-autumn.jpg', 'assets/bg-winter.jpg'];
+const bgs = BG_SRC.map(s => { const im = new Image(); im.src = s; return im; });
+const bgOld = null;   // 兜底交给 bgImgAt:哪张先加载好用哪张
+function bgImgAt(i){
+  if (bgs[i] && bgs[i].complete && bgs[i].naturalWidth) return bgs[i];
+  for (let j = 0; j < bgs.length; j++) if (bgs[j].complete && bgs[j].naturalWidth) return bgs[j];
+  return null;
+}
+function bgReady(){ return !!bgImgAt(0); }
+/* 山脚 → 山顶:刚上山看画的下半截(云海),越爬画面越往下走,露出山顶 */
+function drawBgImage(im, alpha, k){
+  const sc = Math.max(W/im.width, H/im.height) * 1.5;
+  const dw = im.width*sc, dh = im.height*sc;
+  const dy = -(dh - H) * clamp(1 - k, 0, 1);
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(im, (W-dw)/2, dy, dw, dh);
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- 平台 / 掉落物贴图 ---------- */
+const PLAT_SRC = ['assets/plat-spring.webp','assets/plat-summer.webp','assets/plat-autumn.webp','assets/plat-winter.webp'];
+const platImgs = PLAT_SRC.map(s => { const im = new Image(); im.src = s; return im; });
+const ITEM_SRC = {0:'assets/item-petal.webp', 2:'assets/item-leaf.webp', 3:'assets/item-snowball.webp'};
+const itemImgs = {};
+for (const kk in ITEM_SRC){ const im = new Image(); im.src = ITEM_SRC[kk]; itemImgs[kk] = im; }
+function imgOk(im){ return !!im && im.complete && im.naturalWidth > 0; }
+
+let stars = [], cloudPuffs = [], flakes = [];
+function buildSky(){
+  stars = [];
+  for (let i=0;i<110;i++) stars.push({x:Math.random(), y:Math.random()*0.65, r:Math.random()*1.4+0.3, tw:Math.random()*6.28});
+  cloudPuffs = [];
+  for (let i=0;i<18;i++) cloudPuffs.push({x:Math.random(), y:Math.random(), r:80+Math.random()*180, sp:0.3+Math.random()*0.6, a:0.10+Math.random()*0.14});
+  flakes = [];
+  for (let i=0;i<130;i++) flakes.push({x:Math.random(), y:Math.random(), r:0.8+Math.random()*2.2,
+    sp:0.35+Math.random()*0.9, dr:Math.random()*6.28});
+}
+
+/* 春夏秋冬:按高度把山色换过去 */
+const SEASON = [
+  {a:[169,216,180], b:[92,128,104],  c:[44,58,51],  sh:[44,100,106], deco:[244,170,196,0.85], wash:[120,220,150,0.07]},
+  {a:[206,188,134], b:[188,158,101], c:[88,70,48],  sh:[178,116,64], deco:[150,168,88,0.85], wash:[226,190,120,0.07]},
+  {a:[226,163,92],  b:[138,90,52],   c:[61,38,24],  sh:[104,58,30], deco:[222,110,50,0.85],  wash:[230,140,50,0.11]},
+  {a:[246,251,255], b:[169,188,205], c:[74,90,108], sh:[62,88,116], deco:[255,255,255,0.95], wash:[190,220,255,0.14]}
+];
+const css = c => 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + (c[3] === undefined ? 1 : c[3].toFixed(3)) + ')';
+function mixArr(x, y, t){
+  return [lerp(x[0],y[0],t), lerp(x[1],y[1],t), lerp(x[2],y[2],t),
+          lerp(x[3]===undefined?1:x[3], y[3]===undefined?1:y[3], t)];
+}
+function seasonPalette(f){
+  const i = Math.min(SEASON.length-2, Math.floor(f)), t = clamp(f - i, 0, 1);
+  const A = SEASON[i], B = SEASON[i+1];
+  return {a:mixArr(A.a,B.a,t), b:mixArr(A.b,B.b,t), c:mixArr(A.c,B.c,t), sh:mixArr(A.sh,B.sh,t),
+          deco:mixArr(A.deco,B.deco,t), wash:mixArr(A.wash,B.wash,t)};
+}
+const SEASON_NAME = ['春', '夏', '秋', '冬'];
+const SEASON_DEBUG = null;   // 调试用:填 0/1/2/3 可把整局锁在某个季节;平时是 null
+const SEASON_EDGE = [0.22, 0.46, 0.70], SEASON_BAND = 0.045;
+/* 0=春 1=夏 2=秋 3=冬,中间一小段平滑过渡,不再硬切 */
+function seasonF(k){
+  if (SEASON_DEBUG !== null) return SEASON_DEBUG;   // 【临时】调试用
+  let f = 0;
+  for (const e of SEASON_EDGE){
+    const u = clamp((k - (e - SEASON_BAND)) / (2*SEASON_BAND), 0, 1);
+    f += u*u*(3-2*u);
+  }
+  return f;
+}
+function seasonAt(k){
+  return Math.round(seasonF(k));
+}
+
+const ridge = [0,1,2].map(L => {
+  const pts = [];
+  const step = 90;
+  for (let i=-8;i<=40;i++){
+    pts.push(Math.sin(i*0.58+L*2.3)*44 + Math.sin(i*0.19+L*1.4)*74 + Math.sin(i*0.08+L)*36);
+  }
+  return {pts, step};
+});
+
+/* ---------- state ---------- */
+let player, plats, rocks, parts, camY, topY, lastX, peakIdx, cp;
+let paused, won, shake, t, rockTimer, hearts, camLerp = 1, ropes, spotIdx, toastT;
+let endOn = false, endShown = 0, endT = 0;
+let summitAt = null, atPeak = false, wishOpen = false, lockLabel = '', lockLabelT = 0;
+let myLocks = [];
+try { myLocks = JSON.parse(localStorage.getItem('huashan-locks-v1') || '[]'); } catch(e){ myLocks = []; }
+
+/* ---------- 别人挂在铁索上的锁:统一存在服务器(Netlify Blobs) ----------
+   GET  拿到最近 30 把;挂锁时 POST 一把。用 file:// 直接打开页面时没有后端,静默跳过。 */
+const LOCK_API = '/.netlify/functions/locks';
+let otherLocks = [], otherTotal = 0, locksFetched = false;
+function lockHintText(){
+  return otherTotal > 0
+    ? '按 E 在铁索上挂一把锁 · 铁索上已有 ' + otherTotal + ' 把'
+    : '按 E 在铁索上挂一把锁';
+}
+function fetchLocks(){
+  if (location.protocol === 'file:' || locksFetched) return;
+  locksFetched = true;
+  fetch(LOCK_API, {cache: 'no-store'})
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      if (!d) return;
+      otherLocks = (d.locks || []).filter(x => x && typeof x.t === 'string' && x.t);
+      otherTotal = d.total || otherLocks.length;
+      const ph = document.getElementById('peakHint');
+      if (ph) ph.textContent = lockHintText();
+    })
+    .catch(() => {});
+}
+function postLock(t){
+  if (location.protocol === 'file:') return;
+  fetch(LOCK_API, {
+    method: 'POST',
+    headers: {'content-type': 'application/json'},
+    body: JSON.stringify({t: t})
+  }).catch(() => {});
+}
+
+function rr(x,y,w,h,r){
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x,y,w,h,r);
+  else {
+    ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+  }
+}
+
+function reset(){
+  player = {x: W/2, y: -12, vx:0, vy:0, onGround:true, face:1, phase:0, invuln:0, squash:0, coyote:0, buffer:0};
+  const gw = Math.min(462, W-80);
+  plats = [{x: W/2-gw/2, y: 0, w: gw, h: 18, moss:true}];
+  rocks = []; parts = []; steles.length = 0;  camY = player.y - H*0.60; topY = 0; lastX = W/2;
+  peakIdx = 0; paused = false; won = false; shake = 0; t = 0; rockTimer = 2.4;
+  endOn = false; endShown = 0; endT = 0;
+  summitAt = null; atPeak = false; wishOpen = false; lockLabelT = 0;
+  document.getElementById('end').classList.remove('on');
+  document.getElementById('peakHint').classList.remove('show');
+  document.getElementById('wish').classList.remove('on');
+  hearts = 3;
+  ropes = []; spotIdx = 0; toastT = 0;
+  document.getElementById('toast').style.opacity = 0;
+  cp = {x: W/2, y: 0};
+  document.getElementById('card').style.display = 'none';
+  setHearts();
+}
+
+function setHearts(){
+  document.getElementById('hearts').textContent = '❤'.repeat(Math.max(0,hearts)) + '♡'.repeat(Math.max(0,3-hearts));
+}
+
+function genUp(){
+  while (topY > camY - H*1.5){
+    const k = clamp(-topY/SUMMIT, 0, 1);
+    const gap = 86 + Math.random()*36 + k*18;
+    topY -= gap;
+    const w = Math.max(70, 178 - k*94 + Math.random()*40);
+    let nx = lastX + (Math.random()<0.5 ? -1 : 1) * (46 + Math.random()*170);
+    nx = clamp(nx, 26, Math.max(26, W - w - 26));
+    plats.push({x:nx, y:topY, w:w, h:16, moss:Math.random()<0.45, k:k,
+                worker: Math.random() < 0.075, lantern: Math.random() < 0.12});
+    if (k > 0.12 && Math.random() < 0.07)
+      ropes.push({x: nx + w/2, y: topY + 14, len: 80 + Math.random()*70, ph: Math.random()*6.28});
+    lastX = nx + w/2;
+    if (k > 0.18 && Math.random() < 0.3){
+      const w2 = 48 + Math.random()*34;
+      const sx = clamp(nx + (Math.random()<0.5?-1:1)*(w*0.55+58), 20, Math.max(20, W-w2-20));
+      plats.push({x:sx, y:topY+44, w:w2, h:13, small:true, moss:false, k:k});
+    }
+  }
+  if (plats.length > 300) plats = plats.filter(p => p.y < camY + H + 700);
+}
+
+function puff(x, y, n, col){
+  for (let i=0;i<n;i++){
+    parts.push({x:x, y:y, vx:(Math.random()-0.5)*180, vy:-Math.random()*160-20,
+      life:0.5+Math.random()*0.4, max:0.9, r:2+Math.random()*3, c:col||'rgba(200,220,240,'});
+  }
+}
+
+/* ---------- keys ---------- */
+const keys = {left:false, right:false, jump:false};
+addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return;   // 在写心愿时不拦按键
+  const k = e.key.toLowerCase();
+  bgmStart();
+  if (k === 'm') { bgmToggle(); return; }
+  if (k === 'arrowleft' || k === 'a') keys.left = true;
+  if (k === 'arrowright' || k === 'd') keys.right = true;
+  if (k === ' ' || k === 'arrowup' || k === 'w'){
+    if (endOn){
+      if (endShown < ENDING.length){          // 第一下:把剩下的字全亮出来
+        ENDING.forEach((_, i) => showEndLine(i));
+        endShown = ENDING.length;
+        document.getElementById('endTip').classList.add('show');
+        document.getElementById('peakHint').classList.add('show');   // 跳过了结尾动画,挂锁提示照样出来
+      } else {                                 // 第二下:再登一次
+        reset();
+      }
+      e.preventDefault();
+      return;
+    }
+    keys.jump = true;
+    if (paused && document.getElementById('card').style.display === 'flex'){ closeCard(); }
+    else if (!paused) player.buffer = BUFFER;
+    e.preventDefault();
+  }
+  if (k === 'enter' && paused && document.getElementById('card').style.display === 'flex') { closeCard(); }
+  if (k === 'e' && atPeak && !wishOpen && summitAt && Math.abs(player.x - summitAt.x) < 260){
+    openWish(); e.preventDefault(); return;
+  }
+  if (k === ' ' && atPeak && !endOn && !wishOpen && !paused){   // 挂完锁以后,空格 = 再登一次
+    reset(); e.preventDefault(); return;
+  }
+  if (k === 'enter' && atPeak && !wishOpen && !endOn){
+    document.getElementById('peakHint').classList.remove('show');
+    startEnding(); e.preventDefault(); return;
+  }
+  if (k === 'r') reset();
+  if (k === 'arrowleft' || k === 'arrowright' || k === ' ') e.preventDefault();
+});
+addEventListener('keyup', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'arrowleft' || k === 'a') keys.left = false;
+  if (k === 'arrowright' || k === 'd') keys.right = false;
+  if (k === ' ' || k === 'arrowup' || k === 'w') keys.jump = false;
+});
+
+addEventListener('pointerdown', () => bgmStart());   // 浏览器要求有手势才出声
+
+function showCard(p, tip){
+  paused = true;
+  document.getElementById('cName').textContent = p.name;
+  document.getElementById('cSub').textContent = p.sub;
+  document.getElementById('cStory').textContent = p.story;
+  const noteEl = document.getElementById('cNote');
+  noteEl.innerHTML = p.note || '';
+  noteEl.style.display = p.note ? 'block' : 'none';
+  document.getElementById('cTip').textContent = tip || '按 空格 继续';
+  document.getElementById('card').style.display = 'flex';
+}
+function closeCard(){
+  document.getElementById('card').style.display = 'none';
+  if (won){ startEnding(); return; }   // 登顶:先给结局,看完再问挂不挂锁
+  paused = false;
+}
+
+/* ---------- 登顶结局 ---------- */
+const ENDING = [
+  ['华山之巅 · 2154.9 米', 'big'],
+  ['行至此处，云在足下，天在眉间。', 'ln'],
+  ['自春之繁花，至冬之飞雪，', 'ln'],
+  ['你已一步一阶，走完了四季的轮回。', 'ln'],
+  ['俯瞰群峰，方知山高人为峰。', 'ln']
+];
+const END_AT = [0.4, 2.0, 4.0, 6.0, 8.0];   // 每行出来的时刻(秒)
+
+function showEndLine(i){
+  const el = document.querySelector('#end [data-i="' + i + '"]');
+  if (el) el.classList.add('show');
+}
+function startEnding(){
+  endOn = true; endShown = 0; endT = 0;
+  const box = document.getElementById('end');
+  box.innerHTML = ENDING.map((l, i) => '<div class="' + l[1] + '" data-i="' + i + '">' + l[0] + '</div>').join('')
+                + '<div class="fin" id="endTip">“【意犹未尽，再陟云阶】”（按空格键，重启轮回）</div>';
+  void box.offsetWidth;            // 让淡入真的重新播一遍
+  box.classList.add('on');
+  paused = true;
+  showEndLine(0); endShown = 1;
+}
+function tickEnding(dt){
+  if (endShown >= ENDING.length) return;
+  endT += dt;
+  if (endT >= END_AT[endShown]){
+    showEndLine(endShown);
+    endShown++;
+    if (endShown >= ENDING.length) setTimeout(() => {
+      document.getElementById('endTip').classList.add('show');
+      document.getElementById('peakHint').classList.add('show');   // 结局看完了,再问一句挂不挂锁
+    }, 1600);
+  }
+}
+
+/* ---------- 山顶挂锁:当代人的「打卡」,换成挂一把铜锁 ---------- */
+const WISH_KEY = 'huashan-locks-v1';
+
+function openWish(){
+  wishOpen = true; paused = true;
+  const box = document.getElementById('wish'), inp = document.getElementById('wishIn');
+  inp.value = '';
+  box.classList.add('on');
+  setTimeout(() => inp.focus(), 30);
+}
+function closeWish(){
+  wishOpen = false;
+  document.getElementById('wish').classList.remove('on');
+  if (!endOn) paused = false;
+}
+function addLock(txt){
+  const t = (txt || '').trim().slice(0, 10) || '所愿皆成';
+  myLocks.push({t: t, d: Date.now()});
+  while (myLocks.length > 12) myLocks.shift();
+  try { localStorage.setItem(WISH_KEY, JSON.stringify(myLocks)); } catch(e){}
+  postLock(t);                     // 也挂到服务器的铁索上,别人来能看见
+  lockLabel = t; lockLabelT = 7;
+  if (endOn){                       // 锁挂上了,把结局的幕收掉,让人好好看看这根铁索
+    endOn = false; paused = false;
+    document.getElementById('end').classList.remove('on');
+    const ph = document.getElementById('peakHint');
+    ph.textContent = '按 空格 再登一次 ・ 按 E 再挂一把';
+    ph.classList.add('show');
+    setTimeout(() => { ph.classList.remove('show'); ph.textContent = lockHintText(); }, 4600);
+  }
+}
+document.getElementById('wishIn').addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'Enter'){ addLock(e.target.value); closeWish(); e.preventDefault(); }
+  if (e.key === 'Escape'){ closeWish(); e.preventDefault(); }
+});
+
+function chainPoint(x0, x1, y, p){
+  const n = 1 - p, cx = (x0 + x1) / 2;
+  return {x: n*n*x0 + 2*n*p*cx + p*p*x1,
+          y: n*n*(y+6) + 2*n*p*(y+34) + p*p*(y+6)};
+}
+function lockPos(i){
+  const n = myLocks.length;
+  return n <= 1 ? 0.5 : 0.14 + 0.72 * (i / (n - 1));
+}
+function drawLock(x, y, s, color){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  /* U 形锁梁 */
+  ctx.strokeStyle = color; ctx.lineWidth = 2.3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-4.4, -4.5); ctx.lineTo(-4.4, -9);
+  ctx.arc(0, -9, 4.4, Math.PI, 0); ctx.lineTo(4.4, -4.5); ctx.stroke();
+  /* 锁身(最普通那种铜挂锁) */
+  ctx.fillStyle = color;
+  rr(-7, -5, 14, 15, 2.6); ctx.fill();
+  ctx.fillStyle = 'rgba(255,248,214,.50)';
+  rr(-5, -3.6, 10, 2.4, 1.2); ctx.fill();
+  /* 锁孔 */
+  ctx.fillStyle = 'rgba(48,32,12,.78)';
+  ctx.beginPath(); ctx.arc(0, 1.0, 1.5, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-1.0, 1.9); ctx.lineTo(1.0, 1.9);
+  ctx.lineTo(0.55, 6.3); ctx.lineTo(-0.55, 6.3); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function drawLocks(){
+  if (!summitAt) return;
+  const syScr = summitAt.y - camY;                 // 只在屏幕坐标里判可见,画的时候用世界坐标
+  if (syScr < -300 || syScr > H + 300) return;
+  const top = summitAt.y - 132;
+  const left = summitAt.x - 168, right = summitAt.x + 168;
+  /* 铁索 */
+  ctx.strokeStyle = 'rgba(70,86,106,0.95)'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(left, top + 4);
+  ctx.quadraticCurveTo(summitAt.x, top + 40, right, top + 4); ctx.stroke();
+  /* 别人挂的,一直就在那儿 */
+  const others = otherLocks.slice(-13);
+  const nO = others.length;
+  const otherPos = i => nO <= 1 ? 0.5 : 0.07 + 0.86 * (i / (nO - 1));
+  if (nO){
+    others.forEach((m, i) => {
+      const q = chainPoint(left, right, top, otherPos(i));
+      const sway = Math.sin(t*1.2 + i*1.9) * 2.0;
+      drawLock(q.x + sway*0.5, q.y + 4, 0.78 + (i % 3) * 0.07, 'rgba(198,154,68,0.94)');
+    });
+  } else {
+    for (let i = 0; i < 13; i++){
+      const q = chainPoint(left, right, top, (i + 0.5) / 13);
+      const sway = Math.sin(t*1.2 + i*1.9) * 2.0;
+      drawLock(q.x + sway*0.5, q.y + 4, 0.78 + (i % 3) * 0.07, 'rgba(198,154,68,0.94)');
+    }
+  }
+  /* 自己挂过的 */
+  myLocks.forEach((m, i) => {
+    const q = chainPoint(left, right, top, lockPos(i));
+    const sway = Math.sin(t*1.5 + i*2.3) * 2.6;
+    drawLock(q.x + sway*0.4, q.y + 6, 1.15, '#dfa63e');
+    ctx.strokeStyle = '#c2402f'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(q.x + sway*0.4, q.y + 20); ctx.lineTo(q.x + sway*0.4 - 2, q.y + 31); ctx.stroke();
+  });
+  /* 别人的字:一次浮两把,慢慢换 */
+  if (nO){
+    const CYC = 4.6, ph = (t % CYC) / CYC;
+    const fade = ph < 0.12 ? ph/0.12 : (ph > 0.86 ? (1-ph)/0.14 : 1);
+    const start = (Math.floor(t / CYC) * 2) % nO;
+    ctx.save();
+    ctx.font = '12px "Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let k = 0; k < 2 && k < nO; k++){
+      const j = (start + k) % nO, m = others[j];
+      const q = chainPoint(left, right, top, otherPos(j));
+      const w = ctx.measureText(m.t).width + 14;
+      ctx.globalAlpha = fade * 0.92;
+      ctx.fillStyle = 'rgba(255,252,240,.86)';
+      rr(q.x - w/2, q.y - 34, w, 19, 9); ctx.fill();
+      ctx.fillStyle = '#6d4520';
+      ctx.fillText(m.t, q.x, q.y - 24);
+    }
+    ctx.restore();
+  }
+  /* 刚挂上的那一把,把字亮一会儿 */
+  if (lockLabelT > 0 && myLocks.length){
+    const q = chainPoint(left, right, top, lockPos(myLocks.length - 1));
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, lockLabelT / 2.2);
+    ctx.font = '13px "Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(lockLabel).width + 22;
+    ctx.fillStyle = 'rgba(255,248,232,.94)';
+    rr(q.x - w/2, q.y - 50, w, 24, 10); ctx.fill();
+    ctx.fillStyle = '#7a3f16';
+    ctx.fillText(lockLabel, q.x, q.y - 38);
+    ctx.restore();
+  }
+}
+
+/* ---------- respawn ---------- */
+function backToCheckpoint(){
+  plats.push({x: cp.x-83, y: cp.y, w:166, h:16, moss:false, safe:true, k:0});
+  player.x = cp.x; player.y = cp.y; player.vx = 0; player.vy = 0;
+  player.onGround = true; player.invuln = 1.2;
+  camY = player.y - H*0.60;
+  hearts = 3; setHearts();
+  shake = 16;
+  puff(cp.x, cp.y, 18, 'rgba(255,215,140,');
+}
+
+function hurt(){
+  if (player.invuln > 0) return;
+  hearts--; setHearts();
+  shake = 14;
+  player.invuln = 1.4;
+  puff(player.x, player.y-20, 10, 'rgba(255,140,140,');
+  if (hearts <= 0) backToCheckpoint();
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  t += dt;
+  const dir = (keys.right?1:0) - (keys.left?1:0);
+  if (dir){
+    player.vx += dir*ACC*dt;
+    player.vx = clamp(player.vx, -MAXVX, MAXVX);
+    player.face = dir;
+  } else {
+    const d = FRIC*dt;
+    player.vx = Math.abs(player.vx) <= d ? 0 : player.vx - Math.sign(player.vx)*d;
+  }
+
+  player.buffer = Math.max(0, player.buffer - dt);
+  player.coyote = player.onGround ? COYOTE : Math.max(0, player.coyote - dt);
+  if (player.buffer > 0 && player.coyote > 0){
+    player.vy = -JUMPV; player.onGround = false; player.coyote = 0; player.buffer = 0;
+    player.squash = -0.18;
+    puff(player.x, player.y, 5, 'rgba(190,215,240,');
+  }
+  if (!keys.jump && player.vy < -260) player.vy += CUT*dt;
+
+  player.vy = Math.min(player.vy + GRAV*dt, MAXFALL);
+  const prevY = player.y;
+  player.x += player.vx*dt;
+  player.y += player.vy*dt;
+  player.x = clamp(player.x, 22, W-22);
+
+  const wasAir = !player.onGround;
+  player.onGround = false;
+  for (const p of plats){
+    if (player.y < p.y - 400 || player.y > p.y + 400) continue;
+    if (player.x > p.x - 8 && player.x < p.x + p.w + 8 &&
+        player.y >= p.y && prevY <= p.y + 12 && player.vy >= 0){
+      player.y = p.y; player.vy = 0; player.onGround = true;
+    }
+  }
+  if (wasAir && player.onGround && Math.abs(player.vy) < 1) player.squash = 0.16;
+  player.squash += (0 - player.squash) * Math.min(1, dt*10);
+  if (player.onGround) player.phase += Math.abs(player.vx)*dt*0.045;
+  player.invuln = Math.max(0, player.invuln - dt);
+
+  camLerp = Math.min(1, dt*7);
+  camY += (player.y - H*0.60 - camY) * camLerp;
+  if (shake > 0) shake = Math.max(0, shake - dt*42);
+
+  genUp();
+  spawnRocks(dt);
+
+  for (let i=parts.length-1;i>=0;i--){
+    const p = parts[i];
+    p.life -= dt; if (p.life <= 0){ parts.splice(i,1); continue; }
+    p.vy += 420*dt; p.x += p.vx*dt; p.y += p.vy*dt;
+  }
+
+  // rocks
+  for (let i=rocks.length-1;i>=0;i--){
+    const r = rocks[i];
+    if (r.warn > 0){ r.warn -= dt; continue; }
+    r.y += r.vy*dt; r.spin += dt*2.6;
+    if (Math.abs(r.x - player.x) < r.r + 13 && Math.abs(r.y - (player.y-20)) < r.r + 22){
+      player.vy = 520; player.vx = (player.x < r.x ? -1 : 1)*260; hurt();
+      rocks.splice(i,1); continue;
+    }
+    if (r.y > camY + H + 260) rocks.splice(i,1);
+  }
+
+  // fell off
+  if (player.y - camY > H + 150){
+    backToCheckpoint();
+  }
+
+  // peaks
+  const depth = -player.y;
+  for (let i = peakIdx+1; i < PEAKS.length; i++){
+    if (depth >= PEAKS[i].h){
+      peakIdx = i;
+      cp = {x: player.x, y: player.y};
+      plats.push({x: player.x-83, y: player.y, w:166, h:16, moss:false, safe:true, k:0});
+      // 每到一个名场面,在落脚台右边立一块碑
+      const sx0 = player.x + 54;
+      if (i === 2) steles.push({x: sx0, y: player.y, kind:'sword'});
+      if (i === 3) steles.push({x: sx0, y: player.y, kind:'han'});
+      if (i === PEAKS.length-1) steles.push({x: sx0, y: player.y, kind:'summit'});
+      puff(player.x, player.y-30, 20, 'rgba(255,225,150,');
+      if (i === PEAKS.length-1){
+        won = true; atPeak = true;
+        summitAt = {x: player.x, y: player.y};
+        showCard(PEAKS[i], '按 空格 继续');
+      } else {
+        showCard(PEAKS[i]);
+      }
+      break;
+    }
+  }
+
+  // 小景点
+  while (spotIdx < SPOTS.length && depth >= SPOTS[spotIdx].h){
+    const s = SPOTS[spotIdx++];
+    const el = document.getElementById('toast');
+    el.innerHTML = '<b>' + s.name + '</b>' + s.note;
+    el.style.opacity = 1; toastT = 3.8;
+  }
+  if (toastT > 0){
+    toastT -= dt;
+    if (toastT <= 0) document.getElementById('toast').style.opacity = 0;
+  }
+
+  // hud
+  const k = clamp(depth/SUMMIT, 0, 1);  const m = Math.round(k * TOP_M);
+  document.getElementById('altNum').textContent = m;
+  const sf = seasonF(k);
+  const si = Math.min(2, Math.floor(sf)), sfr = sf - si;
+  const sName = (sfr > 0.18 && sfr < 0.82) ? SEASON_NAME[si] + '→' + SEASON_NAME[si+1] : SEASON_NAME[Math.round(sf)];
+  document.getElementById('place').textContent = PEAKS[peakIdx].name + ' ・ ' + sName + '季';
+  document.getElementById('barFill').style.height = (k*100)+'%';
+}
+
+function spawnRocks(dt){
+  const k = clamp(-player.y/SUMMIT, 0, 1);
+  if (paused) return;
+  const slot = Math.round(seasonF(k));
+  if (slot === 1){ rockTimer = 0.7; return; }   // 夏天不掉落东西
+  rockTimer -= dt;
+  if (rockTimer <= 0){
+    rockTimer = Math.max(0.55, 1.5 - k*1.0) + Math.random()*0.4;
+    const n = 1 + (Math.random() < 0.6 ? 1 : 0) + (Math.random() < 0.3 ? 1 : 0);   // 一次撒 1~3 个
+    for (let j = 0; j < n; j++){
+      const x = clamp(player.x + (Math.random()-0.5)*Math.min(W*0.9, 620), 26, W-26);
+      rocks.push({x:x, y: camY - 60 - Math.random()*70, r: 8+Math.random()*4,
+                  vy: 300 + k*380 + Math.random()*100,
+                  spin: Math.random()*6, warn: 0.55, s: slot});
+    }
+  }
+}
+/* ---------- draw ---------- */
+function drawBackdrop(k){
+  if (bgReady()){
+    const f = seasonF(k);
+    const i0 = Math.min(2, Math.floor(f)), ft = clamp(f - i0, 0, 1);
+    drawBgImage(bgImgAt(i0), 1, k);
+    if (ft > 0.004) drawBgImage(bgImgAt(i0+1), ft, k);
+    const vt = ctx.createLinearGradient(0,0,0,H*0.3);
+    vt.addColorStop(0, 'rgba(255,251,239,0.5)');
+    vt.addColorStop(1, 'rgba(255,251,239,0)');
+    ctx.fillStyle = vt; ctx.fillRect(0,0,W,H*0.3);
+  } else {
+    const c = skyColors(k);
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0, rgb(c[0])); g.addColorStop(0.55, rgb(c[1])); g.addColorStop(1, rgb(c[2]));
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  }
+
+  if (!bgReady()){
+  const sx = W*0.76, sy = H*0.16 + k*H*0.52;
+  const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, 230);
+  glow.addColorStop(0, 'rgba(255,250,225,0.6)');
+  glow.addColorStop(1, 'rgba(255,240,190,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(sx, sy, 230, 0, 6.29); ctx.fill();
+  ctx.fillStyle = k > 0.82 ? '#fff2cf' : '#fffdf2';
+  ctx.beginPath(); ctx.arc(sx, sy, 24 + k*12, 0, 6.29); ctx.fill();
+
+  for (let L = 0; L < 3; L++){
+    const par = 0.014 + L*0.013;
+    const shift = -camY * par;
+    const base = H*(0.55 + L*0.13);
+    const y0 = base + shift;
+    ctx.fillStyle = RIDGE_COL[L];
+    ctx.beginPath();
+    ctx.moveTo(-20, H+60);
+    const pts = ridge[L].pts;
+    for (let i = 0; i < pts.length; i++) ctx.lineTo(i*ridge[L].step - 60, y0 + pts[i]);
+    ctx.lineTo(W+80, H+60);
+    ctx.closePath(); ctx.fill();
+  }
+  }
+
+  if (k > 0.35 && !bgReady()){
+    const a = (k-0.35)/0.65;
+    for (const p of cloudPuffs){
+      const x = ((p.x*W + t*p.sp*26) % (W+420)) - 210;
+      const y = ((p.y*H + camY*0.06) % (H+260)) - 130;
+      ctx.fillStyle = 'rgba(238,246,255,' + (a*p.a*2.0).toFixed(3) + ')';
+      ctx.beginPath(); ctx.ellipse(x, y, p.r, p.r*0.34, 0, 0, 6.29); ctx.fill();
+    }
+  }
+
+  ctx.fillStyle = css(seasonPalette(seasonF(k)).wash);
+  ctx.fillRect(0, 0, W, H);
+}
+
+const PLAT_AR = 0.40 * 1151 / 2048;   // 裁出来的石板本体的 高/宽
+const USE_PLAT_TEX = false;           // 她嫌花草贴图太花,先走简洁的纯色块;新图来了再打开
+function platH(p){ return clamp((p.w + 4) * PLAT_AR, 34, 132); }
+
+function drawPlatTex(p, y, i, alpha){
+  const im = platImgs[i];
+  if (!imgOk(im)) return false;
+  const sy = im.height * 0.275, sh = im.height * 0.40;   // 只取石板本体,切掉上下透明边和水彩投影
+  const dh = platH(p), top = y - dh * 0.52;              // 让脚踩在石板正面那圈草地上
+  const k2 = dh / sh;
+  const capS = im.width * 0.07;                          // 两端圆角宽度(源图像素)
+  const capD = Math.min(capS * k2, p.w * 0.30);
+  const x0 = p.x - 2, w = p.w + 4;
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(im, 0, sy, capS, sh, x0, top, capD, dh);
+  ctx.drawImage(im, capS, sy, im.width - capS*2, sh, x0 + capD, top, Math.max(1, w - capD*2), dh);
+  ctx.drawImage(im, im.width - capS, sy, capS, sh, x0 + w - capD, top, capD, dh);
+  ctx.globalAlpha = 1;
+  return true;
+}
+
+function drawPlats(){
+  for (const p of plats){
+    const y = p.y;
+    if (y < camY - 80 || y > camY + H + 90) continue;
+    const pf = seasonF(p.k === undefined ? 0 : p.k);
+    const sc = seasonPalette(pf);
+    const pi0 = Math.min(2, Math.floor(pf)), pft = clamp(pf - pi0, 0, 1);
+    let texOk = false;
+    if (USE_PLAT_TEX){
+      texOk = drawPlatTex(p, y, pi0, 1);
+      if (pft > 0.01) texOk = drawPlatTex(p, y, pi0+1, pft) || texOk;
+    }
+    if (!texOk){
+      const hi = [Math.min(255, sc.a[0]*1.13+20), Math.min(255, sc.a[1]*1.13+20), Math.min(255, sc.a[2]*1.13+20)];
+      const lo = sc.sh;
+      const g = ctx.createLinearGradient(0, y - 2, 0, y + p.h + 9);
+      g.addColorStop(0, css(hi)); g.addColorStop(0.30, css(sc.a));
+      g.addColorStop(0.68, css(sc.b)); g.addColorStop(1, css(lo));
+      ctx.fillStyle = g;
+      rr(p.x, y - 2, p.w, p.h + 11, 8); ctx.fill();
+      ctx.fillStyle = css(hi);
+      rr(p.x + 5, y - 1, p.w - 10, 2.5, 1.2); ctx.fill();
+      ctx.fillStyle = css(lo);
+      rr(p.x + 5, y + p.h + 5, p.w - 10, 3.5, 1.8); ctx.fill();
+    }
+    if (p.safe){
+      ctx.fillStyle = 'rgba(255,214,140,0.9)';
+      rr(p.x + 4, y - 2, p.w - 8, 3, 1.5); ctx.fill();
+    }
+  }
+}
+
+function drawCable(){
+  const cs = [{y:-2300}, {y:-5600}, {y:-8400}];
+  for (let ci = 0; ci < cs.length; ci++){
+    const c = cs[ci];
+    if (c.y < camY - 240 || c.y > camY + H + 240) continue;
+    const ax = -50, bx = W + 50;
+    const ay = c.y - 70, by = c.y + 30, sag = 55;
+    const py = u => lerp(ay, by, u) + Math.sin(u*Math.PI)*sag;
+    ctx.strokeStyle = 'rgba(215,230,248,0.32)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i <= 48; i++){
+      const u = i/48, x = lerp(ax, bx, u);
+      if (i) ctx.lineTo(x, py(u)); else ctx.moveTo(x, py(u));
+    }
+    ctx.stroke();
+    for (let i = 0; i < 2; i++){
+      const dir = (i === 0) ? 1 : -1;
+      let u = (t*0.035*dir + i*0.37 + ci*0.21) % 1;
+      u = (u + 1) % 1;
+      const x = lerp(ax, bx, u), y = py(u);
+      ctx.strokeStyle = 'rgba(210,225,245,0.6)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 9); ctx.stroke();
+      ctx.fillStyle = '#d9544e';
+      rr(x - 12, y + 9, 24, 17, 4); ctx.fill();
+      ctx.fillStyle = 'rgba(225,240,255,0.82)';
+      rr(x - 8.5, y + 12, 7.5, 7, 1.5); ctx.fill();
+      rr(x + 1, y + 12, 7.5, 7, 1.5); ctx.fill();
+      ctx.fillStyle = 'rgba(60,40,40,0.55)';
+      rr(x - 12, y + 23, 24, 3, 1.5); ctx.fill();
+    }
+  }
+}
+
+function drawRopes(){
+  for (const r of ropes){
+    const y = r.y - camY;
+    const len = r.len || 90;
+    if (y < -300 || y > H + 300) continue;
+    const sw = Math.sin(t*0.9 + r.ph)*6;
+    ctx.strokeStyle = 'rgba(245,250,255,0.85)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(r.x, y); ctx.lineTo(r.x + sw, y + len); ctx.stroke();
+    ctx.save(); ctx.translate(r.x + sw, y + len - 24);
+    ctx.strokeStyle = '#e0703a'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-5, -11); ctx.lineTo(-7, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(5, -11); ctx.lineTo(7, 0); ctx.stroke();
+    ctx.fillStyle = '#e0703a';
+    rr(-6, 0, 12, 16, 4); ctx.fill();
+    ctx.strokeStyle = '#2b3b4b'; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(-3, 15); ctx.lineTo(-4, 24); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(3, 15); ctx.lineTo(4, 24); ctx.stroke();
+    ctx.fillStyle = '#e8c79e';
+    ctx.beginPath(); ctx.arc(0, -4, 4.6, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#f0d24a';
+    ctx.beginPath(); ctx.arc(0, -5.6, 5.3, Math.PI, 0); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawWorkers(){
+  for (const p of plats){
+    if (!p.worker) continue;
+    const sy = p.y;                                  // draw() 已经 translate(0,-camY),这里直接用世界坐标
+    if (p.y - camY < -60 || p.y - camY > H + 60) continue;
+    const x = p.x + p.w*0.55;
+    const bob = Math.sin(t*1.8 + p.x*0.05)*0.8;
+    ctx.save(); ctx.translate(x, sy + bob);
+    ctx.strokeStyle = '#202c38'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-11, -17); ctx.lineTo(11, -19); ctx.stroke();
+    ctx.fillStyle = '#7a5f3c';
+    ctx.beginPath(); ctx.ellipse(-12, -9, 5, 3.6, 0, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(12, -11, 5, 3.6, 0, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#2b3b4b';
+    rr(-4, -20, 8, 16, 3); ctx.fill();
+    ctx.fillStyle = '#e8c79e';
+    ctx.beginPath(); ctx.arc(0, -24, 4.2, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#d9caa2';
+    ctx.beginPath(); ctx.ellipse(0, -26, 6.6, 2.5, 0, 0, 6.29); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawSnow(k){
+  const a = clamp((k - 0.70)/0.30, 0, 1);
+  if (a <= 0) return;
+  ctx.fillStyle = '#ffffff';
+  for (const f of flakes){
+    const x = ((f.x*W + Math.sin(t*0.7 + f.dr)*40 + t*14) % (W + 40)) - 20;
+    const y = ((f.y*H + t*(40 + f.sp*70)) % (H + 40)) - 20;
+    ctx.globalAlpha = a * (0.35 + f.sp*0.5);
+    ctx.beginPath(); ctx.arc(x, y, f.r, 0, 6.29); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawRocks(){
+  for (const r of rocks){
+    if (r.warn > 0) continue;
+    if (r.y < camY - 60 || r.y > camY + H + 80) continue;
+    const im = itemImgs[r.s];
+    if (imgOk(im)){
+      const sz = r.r * 2.8;
+      ctx.save();
+      ctx.translate(r.x, r.y); ctx.rotate(r.spin * 0.8);
+      ctx.drawImage(im, -sz/2, -sz/2, sz, sz);
+      ctx.restore();
+      continue;
+    }
+    ctx.save();
+    ctx.translate(r.x, r.y); ctx.rotate(r.spin);
+    const g = ctx.createLinearGradient(-r.r, -r.r, r.r, r.r);
+    g.addColorStop(0, '#8c7a68'); g.addColorStop(1, '#3d3229');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-r.r, -r.r*0.55); ctx.lineTo(r.r*0.45, -r.r);
+    ctx.lineTo(r.r, r.r*0.35); ctx.lineTo(-r.r*0.35, r.r);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawWarnings(){
+  for (const r of rocks){
+    if (r.warn <= 0) continue;
+    const a = 1 - r.warn/0.55;
+    ctx.globalAlpha = 0.35 + 0.5*Math.abs(Math.sin(t*16));
+    ctx.fillStyle = '#ffb27a';
+    ctx.beginPath();
+    ctx.moveTo(r.x - 9, 4); ctx.lineTo(r.x + 9, 4); ctx.lineTo(r.x, 16 + a*10);
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawParts(){
+  for (const p of parts){
+    ctx.globalAlpha = clamp(p.life/p.max, 0, 1);
+    ctx.fillStyle = p.c + '0.85)';
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.29); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- 人物三视图贴图 ---------- */
+const HERO_SRC = {front:'assets/hero-front.webp', right:'assets/hero-right.webp', left:'assets/hero-left.webp'};
+const heroImg = {};
+for (const kk in HERO_SRC){ const im = new Image(); im.src = HERO_SRC[kk]; heroImg[kk] = im; }
+/* 源图裁切区(比例):脚落在裁切区底边、身体横向居中 —— 三张已对齐,切换不会跳 */
+const HERO_CROP = {
+  front: {sx:0.300, sy:0.105, sw:0.360, sh:0.750},
+  right: {sx:0.620, sy:0.140, sw:0.360, sh:0.750},
+  left:  {sx:0.040, sy:0.140, sw:0.360, sh:0.750}
+};
+const HERO_H = 80;   // 屏幕上人物高度
+const DEBUG_POSE = new URLSearchParams(location.search).get('pose');   // 调试用:?pose=right / left / front 看某个姿势
+
+/* ---------- 左侧若隐若现的古诗(竖排,书法字) ---------- */
+/* 书法字:华文行楷(Windows 自带,行书味最足)打头;万一哪台机器没有,往后退到霞鹜文楷 → 智芒星 → 楷体。
+   换走过一次弯路:智芒星行书 / 马善政 都缺「崚嶒」两个字,诗里两个坑。华文行楷这 64 个字全有。 */
+/* 书法字:智芒星行书(网络字体,毛笔行书味最足)。它缺「崚嶒」两字,所以诗里避开了生僻字
+   (杜甫那首换成「会当凌绝顶 / 一览众山小」)。它没加载上时退回华文行楷、霞鹜文楷。 */
+const CALLIG = '"Zhi Mang Xing", "STXingkai", "华文行楷", "LXGW WenKai", "STKaiti", KaiTi, serif';
+const POEMS = [
+  {h: 560,  lines:['只有天在上','更无山与齐','举头红日近','回首白云低'], by:'寇准 · 咏华山'},
+  {h: 2400, lines:['西岳峥嵘何壮哉','黄河如丝天际来'],                     by:'李白 · 西岳云台歌'},
+  {h: 4300, lines:['会当凌绝顶','一览众山小'],                          by:'杜甫 · 望岳'},
+  {h: 6200, lines:['西上莲花山','迢迢见明星'],                             by:'李白 · 古风'},
+  {h: 8600, lines:['太华之山','削成而四方'],                               by:'山海经 · 西山经'}
+];
+/* 调试用:地址后面加 ?poemh=120(可再带 &pi=2 指定第几首,从 0 数)把某首诗挪到起点附近,不加就和上面一样 */
+const _q = new URLSearchParams(location.search);
+const POEMH_DEBUG = _q.get('poemh');
+const POEM_DEBUG_I = POEMH_DEBUG !== null ? +(_q.get('pi') || 0) : -1;
+if (POEMH_DEBUG !== null) POEMS[POEM_DEBUG_I].h = +POEMH_DEBUG;
+
+/* 固定的伪随机:同一个 seed 每次都给同一个数,字不会抖动 */
+function rnd(seed){
+  const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function drawPoems(){
+  const fs = clamp(W * 0.050, 38, 70);
+  const colW = fs * 1.85, lineH = fs * 1.32;
+  for (let pi = 0; pi < POEMS.length; pi++){
+    const p = POEMS[pi];
+    if (POEM_DEBUG_I >= 0 && pi !== POEM_DEBUG_I) continue;   // 调试预览时只显示被搬到眼前的那一首,免得两首挤一起
+    const sy = -p.h - camY;
+    if (sy < -H*0.9 || sy > H*1.9) continue;
+    // 离得越近越清楚,爬过去了又慢慢淡掉 —— 若隐若现
+    const dist = Math.abs(-player.y - p.h);
+    let a = clamp((1450 - dist) / 1050, 0, 1);
+    if (a <= 0.02) continue;
+    a = a*a*(3-2*a);
+    const n = p.lines.length;
+    const maxLen = Math.max(...p.lines.map(l => l.length));
+    const indent = p.lines.length < 3 ? colW * 1.02 : 0;   // 只有两列的诗,整体往右让出一列的距离,别贴着左边缘
+    const x0 = W*0.072 + indent + Math.sin(t*0.22 + p.h*0.01) * 3.5;
+    const top = sy - (maxLen * lineH)/2;
+    // 从画面上沿慢慢浮进来,不让诗句在屏幕边上被切一半
+    const edge = clamp((top + fs*0.8) / (fs*2.4), 0, 1);
+    if (edge <= 0.01) continue;
+    const fade = (0.26 + a * 0.68) * edge * 0.9;  // 整体再压 10% 的浓度(她 18:08 要求),近处仍实、远处更淡
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = fs + 'px ' + CALLIG;
+    ctx.shadowColor = 'rgba(252,247,236,0.92)';   // 一圈纸色描边,压在山影上也跳出来
+    ctx.shadowBlur = fs * 0.55;
+    ctx.fillStyle = 'rgba(78,48,18,' + fade.toFixed(3) + ')';   // 偏黄的深棕,再压深一档(18:10)
+    for (let c = 0; c < n; c++){
+      const line = p.lines[c];
+      // 列距、字距都是固定的;只有每列的起笔高度各自不同 —— 一列比一列高一点或低一点
+      const s = p.h*0.37 + c*13.1;
+      const colX = x0 + (n - 1 - c) * colW;
+      const colTop = top + (rnd(s + 1) - 0.5) * lineH * 1.1;
+      ctx.save();
+      ctx.translate(colX, colTop);
+      for (let i = 0; i < line.length; i++){
+        const ch = line[i];
+        if (ch.trim() === '') continue;
+        ctx.fillText(ch, 0, i*lineH);
+      }
+      ctx.restore();
+    }
+    // 落款
+    ctx.font = (fs*0.42) + 'px ' + CALLIG;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(86,54,22,' + (fade*0.8).toFixed(3) + ')';
+    ctx.fillText(p.by, x0 - colW*0.80, top + maxLen*lineH + fs*0.5);
+    ctx.restore();
+  }
+}
+
+/* ---------- 摩崖石刻:华山论剑 / 韩愈投书 / 山顶刻字(改成刻在山壁上,不立碑) ---------- */
+const steles = [];
+const STELE = {
+  summit: {fs:52, chars:'华山之巅',  tag:'2154.9 m', seal:true},
+  sword:  {fs:30, chars:'华山论剑',  tag:'',         seal:false},
+  han:    {fs:27, chars:'韩愈投书处', tag:'',        seal:false}
+};
+
+function drawSteles(){
+  for (const s of steles){
+    const st = STELE[s.kind];
+    if (!st) continue;
+    const x = s.x, y = s.y, fs = st.fs, chars = st.chars;
+    const step = fs * 1.12;
+    const y0 = y - 34 - (chars.length - 1) * step - (st.seal ? fs*0.62 : 0);   // 最后一字贴着平台,其余往上排
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = fs + 'px ' + CALLIG;
+    for (let i = 0; i < chars.length; i++){
+      const cx = x + (rnd(s.x*0.3 + i*7) - 0.5) * fs * 0.10;
+      const cy = y0 + i * step;
+      const rot = (rnd(s.x*0.7 + i*3) - 0.5) * 0.05;
+      ctx.save();
+      ctx.translate(cx, cy); ctx.rotate(rot);
+      // 一层纸色光晕,压在深色岩壁上也看得见
+      ctx.shadowColor = 'rgba(252,248,238,0.72)';
+      ctx.shadowBlur = fs * 0.36;
+      ctx.fillStyle = 'rgba(252,248,238,0.30)';
+      ctx.fillText(chars[i], 0, 0);
+      ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+      // 刻痕:先压一道暗影,再错开一点点提亮 —— 看着像是凿进石头里
+      ctx.fillStyle = 'rgba(255,252,242,0.40)';
+      ctx.fillText(chars[i], -0.9, -1.0);
+      ctx.fillStyle = 'rgba(50,38,26,0.86)';
+      ctx.fillText(chars[i], 0, 0);
+      ctx.restore();
+    }
+    // 山顶:底下盖一方朱印
+    if (st.seal){
+      const sw = fs * 0.48, sy0 = y - 20;
+      ctx.fillStyle = 'rgba(163,48,42,0.80)';
+      ctx.beginPath();
+      ctx.rect(x - sw/2, sy0 - sw/2, sw, sw);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,240,228,0.75)'; ctx.lineWidth = 1.2;
+      ctx.strokeRect(x - sw/2 + 2.5, sy0 - sw/2 + 2.5, sw - 5, sw - 5);
+    }
+    if (st.tag){
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(150,52,44,0.85)';
+      ctx.font = '9px Consolas,monospace';
+      ctx.fillText(st.tag, x, y - 2);
+    }
+    ctx.restore();
+  }
+}
+
+function drawPlayer(){
+  const sq = player.squash;
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  ctx.fillStyle = 'rgba(40,72,74,0.26)';
+  ctx.beginPath(); ctx.ellipse(0, 0, 16, 5, 0, 0, 6.29); ctx.fill();
+  ctx.scale(1 + sq*0.35, 1 - sq*0.42);
+  if (player.invuln > 0 && Math.floor(t*16) % 2 === 0) ctx.globalAlpha = 0.35;
+
+  const moving = player.onGround && Math.abs(player.vx) > 20;
+  const key = DEBUG_POSE || ((moving || !player.onGround) ? (player.face > 0 ? 'right' : 'left') : 'front');
+  const c = HERO_CROP[key], im = heroImg[key];
+  if (imgOk(im)){
+    const h = HERO_H, w = h * (c.sw / c.sh);
+    const bob = moving ? Math.sin(player.phase*2)*1.4 : (player.onGround ? Math.sin(t*2.2)*0.6 : 0);
+    const IW = im.naturalWidth, IH = im.naturalHeight;
+    ctx.drawImage(im, c.sx*IW, c.sy*IH, c.sw*IW, c.sh*IH, -w/2, -h + bob, w, h);
+  }
+  ctx.restore();
+}
+
+function drawVignette(){
+  const g = ctx.createRadialGradient(W/2, H*0.55, H*0.28, W/2, H*0.55, H*0.92);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(8,18,30,0.32)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+
+function draw(){
+  const k = clamp(-player.y/SUMMIT, 0, 1);
+  const sx = shake ? (Math.random()-0.5)*shake : 0;
+  const sy = shake ? (Math.random()-0.5)*shake : 0;
+  ctx.save();
+  ctx.translate(sx, sy);
+  drawBackdrop(k);
+  drawPoems();
+  ctx.save();
+  ctx.translate(0, -camY);
+  drawCable(); drawRopes(); drawPlats(); drawSteles(); drawLocks(); drawWorkers(); drawRocks(); drawParts(); drawPlayer();
+  ctx.restore();
+  drawSnow(k);
+  drawWarnings();
+  drawVignette();
+  ctx.restore();
+}
+
+/* ---------- 背景音:五声音阶的琴声 + 山风(全部现场合成,不用音频文件) ---------- */
+const MUSIC = (function(){
+  let ac = null, out = null, musicGain = null, windGain = null, on = true;
+  let nextT = 0, step = 4, heightK = 0, lastK = -1;
+  const NOTE = [0,2,4,7,9,12,14,16,19,21,24,26,28,31,33,36,38,40,43,45];   // 宫商角徵羽,往上几组
+  const ROOT = 146.83;                                                     // D3
+  const f = i => ROOT * Math.pow(2, NOTE[clamp(i,0,NOTE.length-1)]/12);
+
+  function pluck(when, i, dur, amp){
+    const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(),
+          g2 = ac.createGain(), lp = ac.createBiquadFilter();
+    o.type = 'triangle'; o2.type = 'sine';
+    o.frequency.value = f(i); o2.frequency.value = f(i) * 2.004;
+    g2.gain.value = 0.22;
+    lp.type = 'lowpass'; lp.frequency.value = 2200; lp.Q.value = 0.6;
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(lp); lp.connect(musicGain);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(amp, when + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.start(when); o2.start(when);
+    o.stop(when + dur + 0.05); o2.stop(when + dur + 0.05);
+  }
+
+  function schedule(){
+    while (nextT < ac.currentTime + 1.2){
+      if (Math.random() > 0.18){
+        step = clamp(step + ((Math.random()*5)|0) - 2, 0, NOTE.length - 1);
+        const dur = 1.5 + Math.random() * 1.6;
+        pluck(nextT, step, dur, 0.16 + Math.random() * 0.12);
+        if (Math.random() < 0.16) pluck(nextT + 0.02, step + 2, dur * 0.8, 0.07);
+      }
+      if (Math.random() < 0.05) pluck(nextT, 0, 5.5, 0.06);   // 远处一声低音
+      nextT += 0.55 + Math.random() * 0.75;
+    }
+  }
+
+  function buildWind(){
+    const len = ac.sampleRate * 3;
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const d = buf.getChannelData(0);
+    let v = 0;
+    for (let i = 0; i < len; i++){ v = v * 0.98 + (Math.random()*2-1) * 0.02; d[i] = v * 6; }
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 0.7;
+    windGain = ac.createGain(); windGain.gain.value = 0.01;
+    src.connect(bp); bp.connect(windGain); windGain.connect(out); src.start();
+    setInterval(() => {
+      if (!ac) return;
+      windGain.gain.setTargetAtTime(0.004 + heightK*0.05 + Math.random()*0.012, ac.currentTime, 2.5);
+    }, 4200);
+  }
+
+  function start(){
+    if (ac){ if (ac.state === 'suspended') ac.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ac = new AC();
+    out = ac.createGain(); out.gain.value = on ? 0.9 : 0; out.connect(ac.destination);
+    musicGain = ac.createGain(); musicGain.gain.value = 0.5;
+    musicGain.connect(out);                                     // 干声
+    const dly = ac.createDelay(0.6); dly.delayTime.value = 0.26; // 一点回声,像在山谷里
+    const fb = ac.createGain(); fb.gain.value = 0.3;
+    const wet = ac.createGain(); wet.gain.value = 0.32;
+    musicGain.connect(dly); dly.connect(fb); fb.connect(dly); dly.connect(wet); wet.connect(out);
+    buildWind();
+    nextT = ac.currentTime + 0.3;
+    setInterval(schedule, 250);
+  }
+
+  function toggle(){
+    on = !on;
+    if (out) out.gain.setTargetAtTime(on ? 0.9 : 0, ac.currentTime, 0.2);
+    return on;
+  }
+  function setHeight(k){
+    heightK = clamp(k, 0, 1);
+    if (!ac || !windGain || Math.abs(heightK - lastK) < 0.02) return;
+    lastK = heightK;
+    windGain.gain.setTargetAtTime(0.004 + heightK * 0.05, ac.currentTime, 2.0);
+  }
+  return {start, toggle, setHeight};
+})();
+
+/* ---------- 背景乐:月光低语(kaazoom / Pixabay 免版税)——放不出来时退回上面的合成音 ---------- */
+const BG = document.getElementById('bgm');
+BG.volume = 0.5;
+let bgmOK = true;
+function bgmStart(){
+  if (!bgmOK) return;
+  BG.play().catch(() => { bgmOK = false; MUSIC.start(); });
+}
+function bgmToggle(){
+  if (bgmOK){ BG.muted = !BG.muted; return !BG.muted; }
+  return MUSIC.toggle();
+}
+
+/* ---------- boot ---------- */
+resize();
+reset();
+fetchLocks();          // 山顶铁索上别人挂的锁,开局就去拿
+/* 开场说明:进游戏先看一眼华山是什么、怎么玩 */
+showCard({
+  name:'一山四季 · 华山',
+  sub:'西岳 · 海拔 2154.9 米 · 五岳之险',
+  story:'暮夜启于玉泉之麓，循阶而上，跻攀千仞，凌越层云。',
+  note:'<div><b>操作</b> · ← → 或 A D 行走，按下 空格 跳跃(按住跳得更高)，按 R 重来</div>' +
+       '<div><b>路上</b> · 躲开掉落物，踩稳每一块平台；掉下去会回到最近一处落脚点</div>' +
+       '<div><b>四季</b> · 拾级而上，山色四易，历春至冬。</div>'
+}, '按 空格 开始攀跻');
+let last = performance.now();
+/* 调试用:地址后面加 ?end 直接看登顶结局 */
+if (new URLSearchParams(location.search).has('end')){
+  document.getElementById('card').style.display = 'none';
+  startEnding();
+}
+/* 调试用:地址后面加 ?peak 直接站到山顶,试挂锁 */
+if (new URLSearchParams(location.search).has('peak')){
+  document.getElementById('card').style.display = 'none';
+  player.y = -SUMMIT; player.vy = 0; player.onGround = true;
+  plats.push({x: player.x-83, y: player.y, w:166, h:16, moss:false, safe:true, k:0});
+  topY = -SUMMIT;
+  camY = player.y - H*0.60;
+  summitAt = {x: player.x, y: player.y};
+  peakIdx = PEAKS.length - 1;
+  won = true; atPeak = true;
+  if (new URLSearchParams(location.search).has('clearlocks')){
+    myLocks = []; try { localStorage.removeItem(WISH_KEY); } catch(e){}
+  }
+  startEnding();
+}
+function frame(now){
+  const dt = Math.min((now - last)/1000, 0.034);
+  last = now;
+  if (!paused) update(dt); else t += dt;
+  if (endOn) tickEnding(dt);
+  if (lockLabelT > 0) lockLabelT -= dt;
+  MUSIC.setHeight(-player.y / SUMMIT);
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

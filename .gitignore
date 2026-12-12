@@ -1,6 +1,6 @@
-﻿dist/
-*.zip
+﻿*.zip
 assetcheck.html
-font*.html
+font.html
 herocheck.html
 *.txt
+node_modules/

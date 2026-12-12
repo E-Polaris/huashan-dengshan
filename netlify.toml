@@ -1,0 +1,8 @@
+# 《一山四季 · 华山》的 Netlify 配置
+# 静态站点在 dist/(由 tools/huashan_pack.py 生成),山顶挂锁的接口在 netlify/functions/
+[build]
+  publish = "dist"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"

@@ -275,6 +275,38 @@ let summitAt = null, atPeak = false, wishOpen = false, lockLabel = '', lockLabel
 let myLocks = [];
 try { myLocks = JSON.parse(localStorage.getItem('huashan-locks-v1') || '[]'); } catch(e){ myLocks = []; }
 
+/* ---------- 别人挂在铁索上的锁:统一存在服务器(Netlify Blobs) ----------
+   GET  拿到最近 30 把;挂锁时 POST 一把。用 file:// 直接打开页面时没有后端,静默跳过。 */
+const LOCK_API = '/.netlify/functions/locks';
+let otherLocks = [], otherTotal = 0, locksFetched = false;
+function lockHintText(){
+  return otherTotal > 0
+    ? '按 E 在铁索上挂一把锁 · 铁索上已有 ' + otherTotal + ' 把'
+    : '按 E 在铁索上挂一把锁';
+}
+function fetchLocks(){
+  if (location.protocol === 'file:' || locksFetched) return;
+  locksFetched = true;
+  fetch(LOCK_API, {cache: 'no-store'})
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      if (!d) return;
+      otherLocks = (d.locks || []).filter(x => x && typeof x.t === 'string' && x.t);
+      otherTotal = d.total || otherLocks.length;
+      const ph = document.getElementById('peakHint');
+      if (ph) ph.textContent = lockHintText();
+    })
+    .catch(() => {});
+}
+function postLock(t){
+  if (location.protocol === 'file:') return;
+  fetch(LOCK_API, {
+    method: 'POST',
+    headers: {'content-type': 'application/json'},
+    body: JSON.stringify({t: t})
+  }).catch(() => {});
+}
+
 function rr(x,y,w,h,r){
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(x,y,w,h,r);
@@ -460,6 +492,7 @@ function addLock(txt){
   myLocks.push({t: t, d: Date.now()});
   while (myLocks.length > 12) myLocks.shift();
   try { localStorage.setItem(WISH_KEY, JSON.stringify(myLocks)); } catch(e){}
+  postLock(t);                     // 也挂到服务器的铁索上,别人来能看见
   lockLabel = t; lockLabelT = 7;
   if (endOn){                       // 锁挂上了,把结局的幕收掉,让人好好看看这根铁索
     endOn = false; paused = false;
@@ -467,7 +500,7 @@ function addLock(txt){
     const ph = document.getElementById('peakHint');
     ph.textContent = '按 空格 再登一次 ・ 按 E 再挂一把';
     ph.classList.add('show');
-    setTimeout(() => { ph.classList.remove('show'); ph.textContent = '按 E 在铁索上挂一把锁'; }, 4600);
+    setTimeout(() => { ph.classList.remove('show'); ph.textContent = lockHintText(); }, 4600);
   }
 }
 document.getElementById('wishIn').addEventListener('keydown', e => {
@@ -514,10 +547,21 @@ function drawLocks(){
   ctx.beginPath(); ctx.moveTo(left, top + 4);
   ctx.quadraticCurveTo(summitAt.x, top + 40, right, top + 4); ctx.stroke();
   /* 别人挂的,一直就在那儿 */
-  for (let i = 0; i < 13; i++){
-    const q = chainPoint(left, right, top, (i + 0.5) / 13);
-    const sway = Math.sin(t*1.2 + i*1.9) * 2.0;
-    drawLock(q.x + sway*0.5, q.y + 4, 0.78 + (i % 3) * 0.07, 'rgba(198,154,68,0.94)');
+  const others = otherLocks.slice(-13);
+  const nO = others.length;
+  const otherPos = i => nO <= 1 ? 0.5 : 0.07 + 0.86 * (i / (nO - 1));
+  if (nO){
+    others.forEach((m, i) => {
+      const q = chainPoint(left, right, top, otherPos(i));
+      const sway = Math.sin(t*1.2 + i*1.9) * 2.0;
+      drawLock(q.x + sway*0.5, q.y + 4, 0.78 + (i % 3) * 0.07, 'rgba(198,154,68,0.94)');
+    });
+  } else {
+    for (let i = 0; i < 13; i++){
+      const q = chainPoint(left, right, top, (i + 0.5) / 13);
+      const sway = Math.sin(t*1.2 + i*1.9) * 2.0;
+      drawLock(q.x + sway*0.5, q.y + 4, 0.78 + (i % 3) * 0.07, 'rgba(198,154,68,0.94)');
+    }
   }
   /* 自己挂过的 */
   myLocks.forEach((m, i) => {
@@ -527,6 +571,26 @@ function drawLocks(){
     ctx.strokeStyle = '#c2402f'; ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.moveTo(q.x + sway*0.4, q.y + 20); ctx.lineTo(q.x + sway*0.4 - 2, q.y + 31); ctx.stroke();
   });
+  /* 别人的字:一次浮两把,慢慢换 */
+  if (nO){
+    const CYC = 4.6, ph = (t % CYC) / CYC;
+    const fade = ph < 0.12 ? ph/0.12 : (ph > 0.86 ? (1-ph)/0.14 : 1);
+    const start = (Math.floor(t / CYC) * 2) % nO;
+    ctx.save();
+    ctx.font = '12px "Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let k = 0; k < 2 && k < nO; k++){
+      const j = (start + k) % nO, m = others[j];
+      const q = chainPoint(left, right, top, otherPos(j));
+      const w = ctx.measureText(m.t).width + 14;
+      ctx.globalAlpha = fade * 0.92;
+      ctx.fillStyle = 'rgba(255,252,240,.86)';
+      rr(q.x - w/2, q.y - 34, w, 19, 9); ctx.fill();
+      ctx.fillStyle = '#6d4520';
+      ctx.fillText(m.t, q.x, q.y - 24);
+    }
+    ctx.restore();
+  }
   /* 刚挂上的那一把,把字亮一会儿 */
   if (lockLabelT > 0 && myLocks.length){
     const q = chainPoint(left, right, top, lockPos(myLocks.length - 1));
@@ -1243,6 +1307,7 @@ function bgmToggle(){
 /* ---------- boot ---------- */
 resize();
 reset();
+fetchLocks();          // 山顶铁索上别人挂的锁,开局就去拿
 /* 开场说明:进游戏先看一眼华山是什么、怎么玩 */
 showCard({
   name:'一山四季 · 华山',

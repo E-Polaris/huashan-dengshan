@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>毛笔字体候选 · 覆盖与长相</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zhi-mang-xing/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ma-shan-zheng/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/long-cang/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/liu-jian-mao-cao/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zcool-xiaowei/index.css">
+<style>body{margin:0;padding:12px 16px;background:#f7f3e8;color:#4b2f10;
+  font:13px/1.5 Consolas,"Microsoft YaHei",monospace}
+.blk{margin:0 0 12px;border-bottom:1px dashed #d9cdb4;padding-bottom:8px}
+.n{color:#6b4f26}
+.s{font-size:52px;line-height:1.18;letter-spacing:2px}
+.bad{color:#b3261e;font-weight:bold}.ok{color:#1f6b3a;font-weight:bold}
+</style></head><body>
+<div id="out">测中…</div>
+<script>
+/* 诗里会出现的新字样:换掉的杜甫句「会当凌绝顶 / 一览众山小」也算进来 */
+const TEXT = '只有天在上更无山与齐举头红日近回首白云低'
+           + '西岳峥嵘何壮哉黄河如丝天际来'
+           + '会当凌绝顶一览众山小'
+           + '西上莲花山迢迢见明星'
+           + '太华之山削成而四方'
+           + '寇准咏华山李白云台歌杜甫望岳山海经西山经'
+           + '华山之巅论剑韩愈投书处米';
+const CH = [...new Set(TEXT.split(''))];
+
+const FAMS = [
+  ['智芒星行书','"Zhi Mang Xing"'],
+  ['马善政毛笔楷书','"Ma Shan Zheng"'],
+  ['龙藏体 Long Cang','"Long Cang"'],
+  ['柳建毛草 Liu Jian Mao Cao','"Liu Jian Mao Cao"'],
+  ['站酷小薇 ZCOOL XiaoWei','"ZCOOL XiaoWei"']
+];
+const REFS = [['雅黑','"Microsoft YaHei"'],['等线','DengXian'],['宋体','SimSun'],['黑体','SimHei'],
+              ['楷体','KaiTi'],['仿宋','FangSong'],['Arial','Arial'],['sans','sans-serif'],['serif','serif']];
+
+const CV = document.createElement('canvas'); CV.width = 72; CV.height = 72;
+const cx = CV.getContext('2d', {willReadFrequently:true});
+function pix(fam, ch){
+  cx.clearRect(0,0,72,72);
+  cx.font = '64px ' + fam;
+  cx.fillStyle = '#000'; cx.textAlign='left'; cx.textBaseline='middle';
+  cx.fillText(ch, 2, 38);
+  return cx.getImageData(0,0,72,72).data;
+}
+const same = (a,b) => { for (let i=0;i<a.length;i++) if (a[i]!==b[i]) return false; return true; };
+
+(async () => {
+  await document.fonts.ready;
+  for (const [,f] of FAMS){ try{ await document.fonts.load('64px ' + f, TEXT); }catch(e){} }
+  await new Promise(r => setTimeout(r, 1800));
+  let html = '<div class="n">检查「诗里每个字是不是真用了这个字体」,顺便看长相。缺的字会列出来。</div>';
+  for (const [nm, fam] of FAMS){
+    const miss = [];
+    for (const ch of CH){
+      const m = pix(fam, ch);
+      if (REFS.some(([,rf]) => same(m, pix(rf, ch)))) miss.push(ch);
+    }
+    html += '<div class="blk"><div class="n">' + nm + ' &nbsp;'
+      + (miss.length ? '<span class="bad">缺: ' + miss.join('') + '</span>'
+                     : '<span class="ok">✓ ' + CH.length + ' 个字全有</span>')
+      + '</div><div class="s" style="font-family:' + fam + '">西岳峥嵘 会当凌绝顶 一览众山小</div></div>';
+  }
+  document.getElementById('out').innerHTML = html;
+  document.title = '毛笔字体候选 · 完成';
+})();
+</script></body></html>

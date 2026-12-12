@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>字库覆盖检查</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zhi-mang-xing/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ma-shan-zheng/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/long-cang/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/liu-jian-mao-cao/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zcool-xiaowei/index.css">
+<style>
+  html,body{margin:0;padding:14px 18px;background:#f7f3e8;color:#20180e}
+  body{font:13px/1.55 Consolas,"Microsoft YaHei",monospace}
+  h1{font-size:17px;margin:0 0 10px}
+  .blk{margin:0 0 16px;padding:8px 10px;border:1px solid #d9cdb4;border-radius:8px;background:#fffdf7}
+  .nm{font-size:14px;font-weight:bold}
+  .bad{color:#b3261e;font-weight:bold}
+  .ok{color:#1f6b3a;font-weight:bold}
+  .miss{color:#b3261e;font-size:20px;letter-spacing:1px}
+  .sample{font-size:40px;line-height:1.25;letter-spacing:1px;margin-top:4px;white-space:nowrap}
+  .sample small{font-size:15px}
+</style></head><body>
+<h1>字库覆盖检查(古诗 + 石刻里用到的所有字)</h1>
+<div id="out">加载字体中…</div>
+<script>
+const TEXT = '只有天在上更无山与齐举头红日近回首白云低'
+           + '西岳峥嵘何壮哉黄河如丝天际来'
+           + '会当凌绝顶一览众山小'
+           + '西上莲花山迢迢见明星'
+           + '太华之山削成而四方'
+           + '寇准咏华山李白云台歌杜甫望岳山海经西山经'
+           + '华山之巅论剑韩愈投书处米';
+const CH = [...new Set(TEXT.split(''))];
+
+const CAND = [
+  {nm:'智芒星行书',            css:'"Zhi Mang Xing"'},
+  {nm:'马善政毛笔楷书',        css:'"Ma Shan Zheng"'},
+  {nm:'龙藏体 Long Cang',      css:'"Long Cang"'},
+  {nm:'柳建毛草',              css:'"Liu Jian Mao Cao"'},
+  {nm:'站酷小薇',              css:'"ZCOOL XiaoWei"'},
+  {nm:'霞鹜文楷 LXGW WenKai',  css:'"LXGW WenKai"'},
+  {nm:'智芒星行书',            css:'"Zhi Mang Xing"'},
+  {nm:'思源宋体 Noto Serif SC', css:'"Noto Serif SC"'}
+];
+const BOGUS = '"__no_such_font_zzz__"';
+
+const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+const cx = cv.getContext('2d', {willReadFrequently:true});
+function sig(fam, ch){
+  cx.clearRect(0,0,64,64);
+  cx.font = '46px ' + fam;
+  cx.fillStyle = '#000'; cx.textBaseline = 'middle'; cx.textAlign = 'left';
+  cx.fillText(ch, 2, 34);
+  const d = cx.getImageData(0,0,64,64).data;
+  let h = 0, n = 0;
+  for (let i = 3; i < d.length; i += 4){ if (d[i] > 10){ h = (h*131 + (i>>2)) % 2147483647; n++; } }
+  return h + ':' + n;
+}
+
+(async () => {
+  await document.fonts.ready;
+  for (const f of CAND){
+    try { await document.fonts.load('46px ' + f.css, TEXT); } catch(e){}
+  }
+  await new Promise(r => setTimeout(r, 600));
+  const base = {};
+  for (const ch of CH) base[ch] = sig(BOGUS, ch);
+
+  let html = '';
+  for (const f of CAND){
+    const miss = CH.filter(ch => sig(f.css, ch) === base[ch]);
+    const loaded = document.fonts.check('46px ' + f.css, '华');
+    html += '<div class="blk">'
+      + '<div class="nm">' + f.nm + ' <span style="font-weight:normal;color:#7a6a52">' + f.css + '</span></div>'
+      + '<div>' + (miss.length === 0
+          ? '<span class="ok">✓ 全部 ' + CH.length + ' 个字都有</span>'
+          : '<span class="bad">缺 ' + miss.length + ' 个字:</span> <span class="miss">' + miss.join('') + '</span>')
+      + ' &nbsp;<span style="color:#8a7a60">(fonts.check=' + loaded + ')</span></div>'
+      + '<div class="sample" style="font-family:' + f.css + '">只有天在上 更无山与齐<br>西岳崚嶒竦处尊<small style="font-family:inherit"> 2154.9 m</small></div>'
+      + '</div>';
+  }
+  document.getElementById('out').innerHTML = html;
+  document.title = '字库覆盖检查 · 完成';
+})();
+</script>
+</body></html>
