@@ -1,2 +1,6 @@
 ﻿dist/
 *.zip
+assetcheck.html
+font*.html
+herocheck.html
+*.txt
